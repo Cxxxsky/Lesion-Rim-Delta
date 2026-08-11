@@ -274,7 +274,5 @@ See `example.py` for a complete working example.
 
 [Specify your license here]
 
-## Contact
 
-[Your contact information]
 
