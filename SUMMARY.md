@@ -1,108 +1,20 @@
-# MedDINOv3 Inference - Open Source Package Summary
+# Inputs to the public pooling functions
 
-This folder contains the open-source implementation of the Oracle Upper Bound method for medical image classification.
+## Matching a mask to the token grid
 
-## What's Included
+- `mask_yx` is a 2D binary lesion mask in the coordinate system of the original slice.
+- `resize_info` is the tuple `(scale, pad_top, pad_left, resized_height, resized_width)` for that slice. The mask follows the resize and padding used for the image.
+- `input_size` is the side length of the square encoder canvas. Choose a size divisible by `patch_size`.
+- `feats_np` has shape `(N, D)`. Use row-major patch tokens without class or register tokens. Here `N = (input_size // patch_size) ** 2`.
 
-### Core Code
-- **`oracle_lib/`**: Core feature extraction library
-  - `evidence_readout.py`: Mask-weighted pooling implementation
-  - `__init__.py`: Package initialization
+## Radius and weights
 
-- **`oracle_upper_bound_v2.py`**: Simplified config-based API (English only, no Chinese)
+The public helper resizes the binary mask by nearest neighbor and pads it to the canvas. It scales the pixel radius supplied by the caller and caps the resulting integer at 30 canvas pixels. It dilates the mask on the canvas and removes the lesion to form the exterior rim. Average pooling gives fractional occupancy within each patch. Each region is then normalized separately.
 
-### Documentation
-- **`README.md`**: Comprehensive documentation including:
-  - Method overview and workflow
-  - Data format specifications
-  - Usage examples
-  - Configuration parameters
+The helper accepts a radius in original-image pixels. A value of 20 in an example configuration is a pixel count. Physical widths in millimetres require the image spacing and any preprocessing transforms. The synthetic example uses unit scale and a one-pixel radius.
 
-- **`CODE_STRUCTURE.md`**: Code organization and dependencies
+## Selecting the output
 
-- **`SETUP.md`**: Step-by-step setup instructions
+Select `variant="delta"` to get a single D-dimensional difference vector. Use `variant="lesion"` to recover the lesion mean. With an empty region the low-level pooling helper falls back to the mean of all patch tokens for that region. The example in the README rejects empty regions explicitly. The helper's whole-grid mean includes padding and should not be interpreted as valid-region global pooling.
 
-- **`example.py`**: Complete working examples
-
-### Configuration
-- **`requirements.txt`**: Python package dependencies
-- **`.gitignore`**: Git ignore rules
-
-## What's NOT Included (Needs to be Added)
-
-### Required File
-- **`oracle_upper_bound.py`**: Core implementation file (~2500 lines)
-  - **Action Required**: Copy from original `inference/` directory and remove all Chinese comments/strings
-  - This file contains:
-    - Model building functions
-    - Feature extraction pipeline
-    - Training and evaluation functions
-    - Classifier implementations
-
-### Why Not Included?
-The `oracle_upper_bound.py` file is very large and contains many Chinese comments. 
-To maintain code quality, it should be manually cleaned before inclusion.
-
-## Quick Start
-
-1. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-2. **Add core file**:
-   - Copy `oracle_upper_bound.py` from original location
-   - Remove all Chinese text
-   - Update paths in the file
-
-3. **Configure paths**:
-   - Set `PREPROCESSED_ROOT` to your data directory
-   - Set model checkpoint paths
-
-4. **Run example**:
-   ```bash
-   python example.py
-   ```
-
-## File Structure
-
-```
-meddinov3_inference/
-├── README.md                    # Main documentation
-├── SETUP.md                      # Setup instructions
-├── CODE_STRUCTURE.md             # Code organization
-├── SUMMARY.md                    # This file
-├── requirements.txt              # Dependencies
-├── .gitignore                    # Git ignore rules
-├── example.py                    # Usage examples
-├── oracle_upper_bound_v2.py     # Simplified API
-├── oracle_upper_bound.py        # [TO BE ADDED] Core implementation
-└── oracle_lib/                   # Core library
-    ├── __init__.py
-    └── evidence_readout.py      # Mask pooling
-```
-
-## Key Features
-
-✅ All Chinese text removed  
-✅ Comprehensive English documentation  
-✅ Clear method workflow description  
-✅ Detailed data format specifications  
-✅ Working example code  
-✅ Ready for GitHub open source  
-
-## Next Steps
-
-1. Copy `oracle_upper_bound.py` and clean Chinese text
-2. Update paths in configuration
-3. Test with your data
-4. Push to GitHub
-
-## License
-
-[Specify your license here]
-
-## Contact
-
-[Your contact information]
-
+For a worked example, see [SETUP.md](SETUP.md).
